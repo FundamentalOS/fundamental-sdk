@@ -2,7 +2,9 @@
 
 For apps that want to use what FundamentalOS adds to Android. So far that is one thing: widgets on the lock screen.
 
-`./gradlew :sdk:assembleRelease` builds the library, `./gradlew :example:installDebug` installs the example.
+`./gradlew :widget:assembleRelease` builds the library, `./gradlew :example:installDebug` installs the example.
+
+The system is built from the same source: it is at `vendor/fundamental/sdk` in the tree of FundamentalOS, and `Android.bp` is for that. So whatever changes here changes on both sides. Apps that were built earlier have to keep working.
 
 # Lock screen widgets
 
