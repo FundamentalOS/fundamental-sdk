@@ -6,4 +6,4 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "fundamental-sdk"
-include(":sdk")
+include(":sdk", ":example")

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 FundamentalOS
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <string name="app">小组件示例</string>
+    <string name="water">喝水</string>
+    <string name="water_drunk">%2$d 杯中的 %1$d 杯</string>
+    <string name="drink">喝一杯</string>
+    <string name="empty">重新开始</string>
+    <string name="tea">泡茶</string>
+    <string name="tea_start">开始泡茶，1 分钟</string>
+    <string name="tea_drawing">正在泡</string>
+    <string name="tea_ready">茶泡好了</string>
+    <string name="tea_none">没有在泡茶</string>
+</resources>
