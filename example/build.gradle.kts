@@ -9,4 +9,4 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { minSdk = 26; targetSdk = 37; versionCode = 1; versionName = "1" }
 }
-dependencies { implementation(project(":sdk")) }
+dependencies { implementation(project(":widget")) }
