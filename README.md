@@ -1,0 +1,69 @@
+# Fundamental SDK
+
+For apps that want to use what FundamentalOS adds to Android. So far that is one thing: widgets on the lock screen.
+
+`./gradlew :sdk:assembleRelease` builds the library, `./gradlew :example:installDebug` installs the example.
+
+# Lock screen widgets
+
+Lets an app put widgets on the lock screen. The app sends a short description of what to show, and the lock screen draws it in its own material and font. No code and no views of the app run there.
+
+**Version 1 is a draft and may still change.**
+
+## Declare them
+
+```xml
+<service android:name=".MyWidgets" android:exported="true"
+    android:permission="org.fundamentalos.permission.BIND_LOCKSCREEN_WIDGETS">
+    <intent-filter><action android:name="org.fundamentalos.widget.action.PROVIDE" /></intent-filter>
+    <meta-data android:name="org.fundamentalos.widgets" android:resource="@xml/widgets" />
+</service>
+```
+
+`res/xml/widgets.xml`:
+
+```xml
+<widgets apiVersion="1">
+    <widget id="water" label="@string/water" columns="1" public="true" preview="@raw/water" />
+</widgets>
+```
+
+| Attribute | |
+|---|---|
+| `id` | Letters, digits, `_`, `.` and `-`. The user's lock screen refers to it, so do not change it. |
+| `columns` | 1 (66 × 66 dp) or 2 (159 × 66 dp). A row has four columns. |
+| `public` | The widget would like to be seen on the locked phone. The user is asked. |
+| `preview` | A layout in JSON, shown in the list before the widget is added. The app is not started for it. |
+
+## Supply the content
+
+```kotlin
+class MyWidgets : LockscreenWidgetService() {
+    override fun onUpdate(id: String) = WidgetTimeline(
+        widgetContent(
+            StackNode(listOf(RingNode(.6f), TextNode("6", size = 22f))),
+            description = "6 of 10 glasses",
+            open = pendingIntent,
+        ),
+    )
+}
+```
+
+Call `update(id)` when something has changed. Override `onStartWatching` and `onStopWatching` to listen for changes only while the widget is seen.
+
+Send several contents with `from` and `until` if you know in advance what comes next. The lock screen changes from one to the next by itself, also on the always-on display, where the app is not connected. `TextNode.until` counts down.
+
+## Rules
+
+- The user adds a widget in the editor of the lock screen. Until then the app is not started.
+- The app is connected while the display is on, and disconnected otherwise.
+- Content is hidden while the phone is locked, unless it has `isPublic`, the widget has `public="true"`, and the user has agreed.
+- A tap opens an activity of the same app, after unlocking. The `PendingIntent` has to be immutable.
+- Up to 32 KB, 40 parts and 8 levels for each content, 24 contents in a timeline, one update a second.
+- The first content has to come within ten seconds.
+
+`LockscreenWidgets.isAvailable(context)` says whether the phone has such a lock screen.
+
+## Example
+
+`example` has a glass counter (public, with a preview) and a tea timer (private, with a countdown and a timeline).

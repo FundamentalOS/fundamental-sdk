@@ -1,0 +1,152 @@
+/*
+ * Copyright (C) 2026 FundamentalOS
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.fundamentalos.widget
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.RemoteException
+import android.util.Log
+
+/**
+ * Supplies the widgets of an app for the lock screen. How to declare it is described in the README.
+ *
+ * It only runs while one of the widgets can be seen, or is about to be. The lock screen keeps the last content for the
+ * next time. All methods to override are called on one background thread, so they may read files or a database, but
+ * should not wait for the network: send what is known, and [update] once there is more. The first content has to come
+ * within ten seconds.
+ */
+abstract class LockscreenWidgetService : Service() {
+    private lateinit var thread: HandlerThread
+    private lateinit var handler: Handler
+    /** Only touched on [thread]. */
+    private val observers = HashMap<IBinder, Observer>()
+
+    private class Observer(val callback: IWidgetCallback, val ids: Set<String>, val death: IBinder.DeathRecipient)
+
+    /** What the widget [id] of the XML file shows now, and later if that is known already. Null: nothing. */
+    protected abstract fun onUpdate(id: String): WidgetTimeline?
+
+    /** Somebody looks at this widget from now on: the time to listen for changes. [onUpdate] comes right after it. */
+    protected open fun onStartWatching(id: String) {}
+
+    protected open fun onStopWatching(id: String) {}
+
+    /**
+     * Asks [onUpdate] again, if anybody is watching. From any thread. More than once a second is of no use: the lock
+     * screen then only takes the last one.
+     */
+    protected fun update(id: String) {
+        handler.post { send(id, observers.values.filter { id in it.ids }) }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        thread = HandlerThread("LockscreenWidgets").apply { start() }
+        handler = Handler(thread.looper)
+    }
+
+    override fun onDestroy() {
+        handler.post {
+            for ((binder, observer) in observers) binder.unlinkToDeath(observer.death, 0)
+            change { observers.clear() }
+        }
+        thread.quitSafely()
+        // What onStopWatching unregisters belongs to this service, and is gone once it is.
+        thread.join(PATIENCE)
+        super.onDestroy()
+    }
+
+    final override fun onBind(intent: Intent): IBinder? =
+        if (intent.action == WidgetContract.ACTION_PROVIDE) provider else null
+
+    private val provider = object : IWidgetProvider.Stub() {
+        override fun getVersion() = IWidgetProvider.VERSION
+
+        override fun setObserved(callback: IWidgetCallback?, ids: Array<String>?) {
+            if (callback != null) handler.post { observe(callback, ids.orEmpty().toSet()) }
+        }
+    }
+
+    private fun observe(callback: IWidgetCallback, ids: Set<String>) {
+        val binder = callback.asBinder()
+        change {
+            observers.remove(binder)?.let { binder.unlinkToDeath(it.death, 0) }
+            if (ids.isNotEmpty()) {
+                val death = IBinder.DeathRecipient { handler.post { change { observers.remove(binder) } } }
+                try {
+                    binder.linkToDeath(death, 0)
+                    observers[binder] = Observer(callback, ids, death)
+                } catch (_: RemoteException) {
+                    // Gone already.
+                }
+            }
+        }
+        val observer = observers[binder] ?: return
+        for (id in ids) send(id, listOf(observer))
+    }
+
+    /** Whatever [block] does to the observers, tell the app about it. */
+    private fun change(block: () -> Unit) {
+        val before = watched()
+        block()
+        val after = watched()
+        (before - after).forEach(::onStopWatching)
+        (after - before).forEach(::onStartWatching)
+    }
+
+    private fun watched() = observers.values.flatMap { it.ids }.toSet()
+
+    private fun send(id: String, to: Collection<Observer>) {
+        if (to.isEmpty()) return
+        val contents = onUpdate(id)?.contents.orEmpty().toTypedArray()
+        for (observer in to) try {
+            observer.callback.onContent(id, contents)
+        } catch (e: RemoteException) {
+            Log.w(TAG, "$id was not sent", e)
+        }
+    }
+
+    private companion object {
+        const val TAG = "LockscreenWidgets"
+        /** In milliseconds. */
+        const val PATIENCE = 2_000L
+    }
+}
+
+/** What a widget shows, one content after the other. Usually there is only one. */
+class WidgetTimeline(internal val contents: List<WidgetContent>) {
+    constructor(vararg contents: WidgetContent) : this(contents.toList())
+
+    init {
+        require(contents.size <= WidgetContract.MAX_TIMELINE) { "at most ${WidgetContract.MAX_TIMELINE} contents" }
+    }
+}
+
+object LockscreenWidgets {
+    /** Whether this phone has a lock screen for them. */
+    fun isAvailable(context: Context): Boolean = try {
+        context.packageManager.getPermissionInfo(WidgetContract.PERMISSION_BIND, 0)
+        true
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
+}
