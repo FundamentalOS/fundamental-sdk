@@ -70,8 +70,10 @@ data class IconNode(
 
 /** Clockwise from the top; [value] is from 0 to 1. The rest of the ring is drawn paler. */
 data class RingNode(
-    val value: Float, val stroke: Float = 4.5f,
-    override val frame: Frame = Frame(66f, 66f), override val alpha: Float = 1f,
+    val value: Float, val stroke: Float = 5f,
+    override val frame: Frame = Frame(58f, 58f), override val alpha: Float = 1f,
+    /** Leaves the ring open at the top, in degrees, for something that is put there. */
+    val gap: Float = 0f,
 ) : WidgetNode
 
 data class BarNode(
@@ -141,6 +143,7 @@ object WidgetLayout {
             is IconNode -> o.put("type", "icon").put("paths", JSONArray(n.paths)).put("size", n.size.toDouble())
                 .put("stroke", n.stroke.toDouble())
             is RingNode -> o.put("type", "ring").put("value", n.value.toDouble()).put("stroke", n.stroke.toDouble())
+                .apply { if (n.gap != 0f) put("gap", n.gap.toDouble()) }
             is BarNode -> o.put("type", "bar").put("value", n.value.toDouble())
             is RowNode -> o.put("type", "row").children(n.children).put("gap", n.gap.toDouble()).put("align", n.align.name)
                 .put("spread", n.spread)
@@ -176,7 +179,8 @@ object WidgetLayout {
                     if (o.has("until")) o.getLong("until") else null, frame, alpha)
                 "icon" -> IconNode(o.getJSONArray("paths").let { a -> List(a.length(), a::getString) },
                     o.number("size", 24f).also { require(it in 1f..200f) }, o.stroke(1.5f), frame, alpha)
-                "ring" -> RingNode(o.number("value", 0f).coerceIn(0f, 1f), o.stroke(4.5f), frame, alpha)
+                "ring" -> RingNode(o.number("value", 0f).coerceIn(0f, 1f), o.stroke(5f), frame, alpha,
+                    o.gap().also { require(it <= 180) })
                 "bar" -> BarNode(o.number("value", 0f).coerceIn(0f, 1f), frame, alpha)
                 "row" -> RowNode(children(o, depth), o.gap(), align(o, WidgetAlign.Center), o.optBoolean("spread"), frame, alpha)
                 "column" -> ColumnNode(children(o, depth), o.gap(), align(o, WidgetAlign.Start), o.optBoolean("spread"), frame, alpha)
@@ -205,7 +209,7 @@ object WidgetLayout {
     private val KEYS = mapOf(
         "text" to setOf("text", "size", "weight", "lines", "until"),
         "icon" to setOf("paths", "size", "stroke"),
-        "ring" to setOf("value", "stroke"),
+        "ring" to setOf("value", "stroke", "gap"),
         "bar" to setOf("value"),
         "row" to setOf("children", "gap", "align", "spread"),
         "column" to setOf("children", "gap", "align", "spread"),

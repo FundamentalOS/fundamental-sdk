@@ -33,7 +33,7 @@ Lets an app put widgets on the lock screen. The app sends a short description of
 | Attribute | |
 |---|---|
 | `id` | Letters, digits, `_`, `.` and `-`. The user's lock screen refers to it, so do not change it. |
-| `columns` | 1 (66 × 66 dp) or 2 (159 × 66 dp). A row has four columns. |
+| `columns` | 1 (58 × 58 dp) or 2 (148 × 58 dp). A row has four columns. |
 | `public` | The widget would like to be seen on the locked phone. The user is asked. |
 | `preview` | A layout in JSON, shown in the list before the widget is added. The app is not started for it. |
 
