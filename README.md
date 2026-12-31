@@ -55,6 +55,8 @@ Call `update(id)` when something has changed. Override `onStartWatching` and `on
 
 A round widget is centred. What a wide one shows is aligned to the start if it is the first of the row, to the end if it is the last, and centred in between or alone; a layout narrower than the widget moves there by itself. Give a column `align = WidgetAlign.Auto` and its lines follow as well. When the user moves the widget, the lock screen animates all of it; the app is not asked for anything.
 
+Keep symbols as vector drawables of the app, and turn them into parts with `vectorIcon(context, R.drawable.cup, size = 20f)`. The viewport has to be 24 × 24.
+
 Mark what only accompanies the rest, such as the text of a label or a place, as `secondary`: the lock screen shows it paler, in a colour of the wallpaper. That looks better than `alpha`.
 
 Send several contents with `from` and `until` if you know in advance what comes next. The lock screen changes from one to the next by itself, also on the always-on display, where the app is not connected. `TextNode.until` counts down.
