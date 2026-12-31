@@ -24,6 +24,7 @@ import org.fundamentalos.widget.LockscreenWidgetService
 import org.fundamentalos.widget.RingNode
 import org.fundamentalos.widget.StackNode
 import org.fundamentalos.widget.TextNode
+import org.fundamentalos.widget.WidgetAlign
 import org.fundamentalos.widget.WidgetContent
 import org.fundamentalos.widget.WidgetNode
 import org.fundamentalos.widget.WidgetTimeline
@@ -74,7 +75,8 @@ class ExampleWidgets : LockscreenWidgetService() {
     }
 
     private fun tea(state: WidgetNode) =
-        ColumnNode(listOf(TextNode(getString(R.string.tea), size = 13f, alpha = .7f), state), gap = 12f)
+        ColumnNode(listOf(TextNode(getString(R.string.tea), size = 13f, alpha = .7f), state), gap = 12f,
+            align = WidgetAlign.Auto)
 
     private fun open() =
         PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)

@@ -53,6 +53,8 @@ class MyWidgets : LockscreenWidgetService() {
 
 Call `update(id)` when something has changed. Override `onStartWatching` and `onStopWatching` to listen for changes only while the widget is seen.
 
+A round widget is centred. What a wide one shows is aligned to the start if it is the first of the row, to the end if it is the last, and centred in between or alone; a layout narrower than the widget moves there by itself. Give a column `align = WidgetAlign.Auto` and its lines follow as well. When the user moves the widget, the lock screen animates all of it; the app is not asked for anything.
+
 Send several contents with `from` and `until` if you know in advance what comes next. The lock screen changes from one to the next by itself, also on the always-on display, where the app is not connected. `TextNode.until` counts down.
 
 ## Rules

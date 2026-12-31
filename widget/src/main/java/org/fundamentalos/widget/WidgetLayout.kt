@@ -26,6 +26,8 @@ import org.json.JSONObject
  *
  * A text is exactly as high as its capitals and figures, from their top to the baseline. So texts of different
  * sizes, symbols and edges line up without knowing anything about the font.
+ *
+ * A layout that is narrower than its widget is aligned in it like [WidgetAlign.Auto].
  */
 sealed interface WidgetNode {
     val frame: Frame
@@ -38,7 +40,15 @@ data class Frame(
     val left: Float = 0f, val top: Float = 0f, val right: Float = 0f, val bottom: Float = 0f,
 )
 
-enum class WidgetAlign { Start, Center, End }
+enum class WidgetAlign {
+    Start, Center, End,
+    /**
+     * For the parts of a column: as the lock screen aligns the widget. That is [Start] for the first widget of the row,
+     * [End] for the last one, and [Center] in between and for one that is alone. The lock screen moves the parts when
+     * the widget gets another place; the app has nothing to do. In a row, which aligns up and down, the same as [Center].
+     */
+    Auto,
+}
 
 data class TextNode(
     val text: String,
