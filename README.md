@@ -61,6 +61,8 @@ Mark what only accompanies the rest, such as the text of a label or a place, as 
 
 Send several contents with `from` and `until` if you know in advance what comes next. The lock screen changes from one to the next by itself, also on the always-on display, where the app is not connected. `TextNode.until` counts down.
 
+If the next change is known but not yet what it will be, set `updateAt` of the timeline, and `onUpdate` is called again then, as long as the widget is seen. It is also called after the first unlock and when the time, the time zone or the language changes. While the first data is still on its way, return `WidgetTimeline.Unchanged`: the lock screen keeps what it had last.
+
 ## Rules
 
 - The user adds a widget in the editor of the lock screen. Until then the app is not started.
