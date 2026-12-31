@@ -32,6 +32,8 @@ import org.json.JSONObject
 sealed interface WidgetNode {
     val frame: Frame
     val alpha: Float
+    /** Only accompanies the rest, such as a place or a label. The lock screen shows it paler, in a colour of the wallpaper. */
+    val secondary: Boolean get() = false
 }
 
 /** Size of a part, margins included, and the margins. An icon that is larger stands out on all sides alike and is not cut off. */
@@ -58,6 +60,7 @@ data class TextNode(
     /** Shows the time left until then in place of [text], in milliseconds since 1970. The lock screen keeps it current. */
     val until: Long? = null,
     override val frame: Frame = Frame(), override val alpha: Float = 1f,
+    override val secondary: Boolean = false,
 ) : WidgetNode
 
 /** SVG paths on a grid of 24 x 24. One that starts with "!" is filled, the others are lines [stroke] wide. */
@@ -66,6 +69,13 @@ data class IconNode(
     val size: Float,
     val stroke: Float = 1.5f,
     override val frame: Frame = Frame(), override val alpha: Float = 1f,
+    override val secondary: Boolean = false,
+) : WidgetNode
+
+/** A line with round ends that fills its [frame], for example beside several texts that belong together. */
+data class LineNode(
+    override val frame: Frame, override val alpha: Float = 1f,
+    override val secondary: Boolean = false,
 ) : WidgetNode
 
 /** Clockwise from the top; [value] is from 0 to 1. The rest of the ring is drawn paler. */
@@ -142,6 +152,7 @@ object WidgetLayout {
                 .put("lines", n.lines).putOpt("until", n.until)
             is IconNode -> o.put("type", "icon").put("paths", JSONArray(n.paths)).put("size", n.size.toDouble())
                 .put("stroke", n.stroke.toDouble())
+            is LineNode -> o.put("type", "line")
             is RingNode -> o.put("type", "ring").put("value", n.value.toDouble()).put("stroke", n.stroke.toDouble())
                 .apply { if (n.gap != 0f) put("gap", n.gap.toDouble()) }
             is BarNode -> o.put("type", "bar").put("value", n.value.toDouble())
@@ -157,6 +168,7 @@ object WidgetLayout {
         for ((k, v) in listOf("left" to f.left, "top" to f.top, "right" to f.right, "bottom" to f.bottom))
             if (v != 0f) o.put(k, v.toDouble())
         if (n.alpha != 1f) o.put("alpha", n.alpha.toDouble())
+        if (n.secondary) o.put("secondary", true)
         return o
     }
 
@@ -170,15 +182,17 @@ object WidgetLayout {
             val frame = Frame(o.length("width"), o.length("height"), o.length("left") ?: 0f, o.length("top") ?: 0f,
                 o.length("right") ?: 0f, o.length("bottom") ?: 0f)
             val alpha = o.number("alpha", 1f).coerceIn(0f, 1f)
+            val secondary = o.optBoolean("secondary")
             val type = o.getString("type")
             val known = COMMON + (KEYS[type] ?: throw IllegalArgumentException(type))
             for (k in o.keys()) require(k in known) { k }
             return when (type) {
                 "text" -> TextNode(o.getString("text"), o.number("size", 15f).also { require(it in 1f..100f) },
                     o.optInt("weight", 500).coerceIn(100, 900), o.optInt("lines", 1).coerceIn(1, 4),
-                    if (o.has("until")) o.getLong("until") else null, frame, alpha)
+                    if (o.has("until")) o.getLong("until") else null, frame, alpha, secondary)
                 "icon" -> IconNode(o.getJSONArray("paths").let { a -> List(a.length(), a::getString) },
-                    o.number("size", 24f).also { require(it in 1f..200f) }, o.stroke(1.5f), frame, alpha)
+                    o.number("size", 24f).also { require(it in 1f..200f) }, o.stroke(1.5f), frame, alpha, secondary)
+                "line" -> LineNode(frame.also { require(it.width != null && it.height != null) }, alpha, secondary)
                 "ring" -> RingNode(o.number("value", 0f).coerceIn(0f, 1f), o.stroke(5f), frame, alpha,
                     o.gap().also { require(it <= 180) })
                 "bar" -> BarNode(o.number("value", 0f).coerceIn(0f, 1f), frame, alpha)
@@ -207,8 +221,9 @@ object WidgetLayout {
 
     private val COMMON = setOf("type", "width", "height", "left", "top", "right", "bottom", "alpha")
     private val KEYS = mapOf(
-        "text" to setOf("text", "size", "weight", "lines", "until"),
-        "icon" to setOf("paths", "size", "stroke"),
+        "text" to setOf("text", "size", "weight", "lines", "until", "secondary"),
+        "icon" to setOf("paths", "size", "stroke", "secondary"),
+        "line" to setOf("secondary"),
         "ring" to setOf("value", "stroke", "gap"),
         "bar" to setOf("value"),
         "row" to setOf("children", "gap", "align", "spread"),

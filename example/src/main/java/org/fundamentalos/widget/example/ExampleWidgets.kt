@@ -75,7 +75,7 @@ class ExampleWidgets : LockscreenWidgetService() {
     }
 
     private fun tea(state: WidgetNode) =
-        ColumnNode(listOf(TextNode(getString(R.string.tea), size = 13f, alpha = .7f), state), gap = 12f,
+        ColumnNode(listOf(TextNode(getString(R.string.tea), size = 13f, secondary = true), state), gap = 12f,
             align = WidgetAlign.Auto)
 
     private fun open() =
